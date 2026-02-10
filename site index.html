@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Controle Financeiro</title>
+<style>
+body{font-family:Arial;background:#f4f6f8;margin:0}
+header{background:#2c7be5;color:#fff;padding:20px;text-align:center}
+.container{max-width:1000px;margin:30px auto;padding:20px}
+.resumo{display:flex;gap:20px;margin-bottom:30px}
+.card{flex:1;background:#fff;padding:20px;border-radius:8px;text-align:center}
+.ganhos{color:#28a745;font-size:24px;font-weight:bold}
+.gastos{color:#dc3545;font-size:24px;font-weight:bold}
+.saldo{color:#2c7be5;font-size:24px;font-weight:bold}
+form{background:#fff;padding:20px;border-radius:8px;margin-bottom:30px;
+display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+form button{grid-column:span 4;background:#2c7be5;color:#fff;border:none;padding:10px}
+table{width:100%;background:#fff;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #ddd}
+th{background:#e9ecef}
+.tipo-ganho{color:#28a745;font-weight:bold}
+.tipo-gasto{color:#dc3545;font-weight:bold}
+button{cursor:pointer}
+.editar{background:#ffc107;border:none;padding:5px}
+.apagar{background:#dc3545;color:#fff;border:none;padding:5px}
+
+/* RESPONSIVO */
+@media (max-width: 768px) {
+
+    .resumo {
+        flex-direction: column;
+    }
+
+    form {
+        grid-template-columns: 1fr;
+    }
+
+    form button {
+        grid-column: span 1;
+    }
+
+    .container {
+        padding: 10px;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    th, td {
+        font-size: 14px;
+    }
+
+    header h1 {
+        font-size: 22px;
+    }
+}
+
+
+</style>
+</head>
+<body>
+
+<header>
+<h1>Controle Financeiro</h1>
+<p>Com salvar, editar e apagar</p>
+</header>
+
+<div class="container">
+
+<section class="resumo">
+<div class="card"><h3>Ganhos</h3><div id="ganhos" class="ganhos">R$ 0,00</div></div>
+<div class="card"><h3>Gastos</h3><div id="gastos" class="gastos">R$ 0,00</div></div>
+<div class="card"><h3>Saldo</h3><div id="saldo" class="saldo">R$ 0,00</div></div>
+</section>
+
+<form id="form">
+<input type="date" id="data" required>
+<input type="text" id="descricao" placeholder="Descrição" required>
+<select id="tipo" required>
+<option value="">Tipo</option>
+<option value="Ganho">Ganho</option>
+<option value="Gasto">Gasto</option>
+</select>
+<input type="number" id="valor" step="0.01" placeholder="Valor" required>
+<button>Salvar</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Ações</th>
+</tr>
+</thead>
+<tbody id="tabela"></tbody>
+</table>
+
+</div>
+
+<script>
+let dados = JSON.parse(localStorage.getItem("financeiro")) || [];
+let editIndex = null;
+
+const tabela = document.getElementById("tabela");
+const form = document.getElementById("form");
+
+function salvarLocal() {
+    localStorage.setItem("financeiro", JSON.stringify(dados));
+}
+
+function renderizar() {
+    tabela.innerHTML = "";
+    dados.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+        <td>${item.data}</td>
+        <td>${item.descricao}</td>
+        <td class="${item.tipo === 'Ganho' ? 'tipo-ganho':'tipo-gasto'}">${item.tipo}</td>
+        <td>${item.valor}</td>
+        <td>
+            <button class="editar">✏️</button>
+            <button class="apagar">🗑️</button>
+        </td>
+        `;
+        tr.querySelector(".editar").onclick = () => editar(index);
+        tr.querySelector(".apagar").onclick = () => apagar(index);
+        tabela.appendChild(tr);
+    });
+    calcular();
+}
+
+function calcular() {
+    let ganhos = 0, gastos = 0;
+    dados.forEach(i => i.tipo === "Ganho" ? ganhos += i.valor : gastos += i.valor);
+    ganhosEl().innerText = ganhos.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    gastosEl().innerText = gastos.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    saldoEl().innerText = (ganhos-gastos).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+
+form.onsubmit = e => {
+    e.preventDefault();
+    const item = {
+        data:dataEl().value,
+        descricao:descEl().value,
+        tipo:tipoEl().value,
+        valor:parseFloat(valorEl().value)
+    };
+
+    editIndex !== null ? dados[editIndex]=item : dados.push(item);
+    editIndex = null;
+    salvarLocal();
+    renderizar();
+    form.reset();
+};
+
+function editar(i){
+    const d = dados[i];
+    dataEl().value = d.data;
+    descEl().value = d.descricao;
+    tipoEl().value = d.tipo;
+    valorEl().value = d.valor;
+    editIndex = i;
+}
+
+function apagar(i){
+    dados.splice(i,1);
+    salvarLocal();
+    renderizar();
+}
+
+const dataEl = ()=>document.getElementById("data");
+const descEl = ()=>document.getElementById("descricao");
+const tipoEl = ()=>document.getElementById("tipo");
+const valorEl = ()=>document.getElementById("valor");
+const ganhosEl = ()=>document.getElementById("ganhos");
+const gastosEl = ()=>document.getElementById("gastos");
+const saldoEl = ()=>document.getElementById("saldo");
+
+renderizar();
+</script>
+
+
+
+
+</body>
+</html>
